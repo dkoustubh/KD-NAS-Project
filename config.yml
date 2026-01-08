@@ -1,0 +1,33 @@
+tunnel: d1fefaaa-a485-4224-819f-7dda9de8a437
+credentials-file: /Users/admin/.cloudflared/d1fefaaa-a485-4224-819f-7dda9de8a437.json
+
+ingress:
+  # Dashboard (Command Center)
+  - hostname: nas.koustubhdeodhar.in
+    service: http://127.0.0.1:5178
+    originRequest:
+      connectTimeout: 30s
+      noTLSVerify: true
+  # Immich (Photos)
+  - hostname: photos.koustubhdeodhar.in
+    service: http://127.0.0.1:2283
+    originRequest:
+      connectTimeout: 300s
+      noTLSVerify: true
+      keepAliveTimeout: 300s
+      keepAliveConnections: 100
+      http2Origin: false
+  # File Browser (Files)
+  - hostname: files.koustubhdeodhar.in
+    service: http://127.0.0.1:8080
+    originRequest:
+      connectTimeout: 30s
+      noTLSVerify: true
+  # Paperless (Docs)
+  - hostname: paperless.koustubhdeodhar.in
+    service: http://127.0.0.1:8090
+    originRequest:
+      connectTimeout: 30s
+      noTLSVerify: true
+  # 404 Catch-all
+  - service: http_status:404

@@ -1,0 +1,137 @@
+version: "3.8"
+
+services:
+  # --- IMMICH (Photos) ---
+  immich-server:
+    container_name: immich_server
+    image: ghcr.io/immich-app/immich-server:release
+    command: [ "start.sh", "immich" ]
+    volumes:
+      - ${UPLOAD_LOCATION}:/usr/src/app/upload
+      - /etc/localtime:/etc/localtime:ro
+    env_file:
+      - .env
+    user: "501:20"
+    ports:
+      - 2283:2283
+    depends_on:
+      - redis
+      - database
+    restart: always
+
+  immich-microservices:
+    container_name: immich_microservices
+    image: ghcr.io/immich-app/immich-server:release
+    command: [ "start.sh", "microservices" ]
+    volumes:
+      - ${UPLOAD_LOCATION}:/usr/src/app/upload
+      - /etc/localtime:/etc/localtime:ro
+    env_file:
+      - .env
+    user: "501:20"
+    depends_on:
+      - redis
+      - database
+    restart: always
+
+  immich-machine-learning:
+    container_name: immich_machine_learning
+    image: ghcr.io/immich-app/immich-machine-learning:release
+    volumes:
+      - model-cache:/cache
+    env_file:
+      - .env
+    restart: always
+
+  redis:
+    container_name: immich_redis
+    image: redis:6.2-alpine
+    restart: always
+
+  database:
+    container_name: immich_postgres
+    image: tensorchord/pgvecto-rs:pg14-v0.2.0
+    env_file:
+      - .env
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_DB: ${DB_DATABASE_NAME}
+      PG_DATA: /var/lib/postgresql/data
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: always
+
+  # --- FILE BROWSER (NAS File Manager) ---
+  filebrowser:
+    image: filebrowser/filebrowser:v2
+    container_name: filebrowser
+    # Mount the SAME external drive path so you can see your photos AND other files
+    volumes:
+      - ${UPLOAD_LOCATION}:/srv
+      - ./filebrowser_data:/database
+      - ./filebrowser_custom:/branding
+    ports:
+      - 8080:80
+    restart: always
+    # Default username/pass: admin/admin
+
+    # --- PORTAINER (App Management) ---
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: portainer
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    ports:
+      - 9000:9000
+
+  # --- PAPERLESS-NGX (Docs) ---
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    container_name: paperless
+    depends_on:
+      - redis
+    ports:
+      - "8090:8000"
+    volumes:
+      - ${NAS_ROOT}/Paperless/data:/usr/src/paperless/data
+      - ${NAS_ROOT}/Paperless/media:/usr/src/paperless/media
+      - ${NAS_ROOT}/Documents:/usr/src/paperless/consume
+      - ./paperless_export:/usr/src/paperless/export
+    env_file: .env
+    environment:
+      PAPERLESS_REDIS: redis://redis:6379
+      PAPERLESS_URL: https://paperless.koustubhdeodhar.in
+      PAPERLESS_ADMIN_USER: admin
+      PAPERLESS_ADMIN_PASSWORD: admin
+      # Enable Office File Support
+      PAPERLESS_TIKA_ENABLED: 1
+      PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://gotenberg:3000
+      PAPERLESS_TIKA_ENDPOINT: http://tika:9998
+    restart: always
+
+  # --- HELPER SERVICES FOR PAPERLESS (Office Support) ---
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    container_name: paperless_gotenberg
+    command:
+      - "gotenberg"
+      - "--chromium-disable-routes=true"
+      - "--chromium-allow-list=file:///tmp/.*"
+    restart: always
+
+  tika:
+    image: apache/tika:latest
+    container_name: paperless_tika
+    restart: always
+
+volumes:
+  pgdata:
+  model-cache:
+  portainer_data:
+
+
