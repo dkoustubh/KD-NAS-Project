@@ -8,9 +8,9 @@ This flowchart illustrates how the components of the NAS interact:
 
 ```mermaid
 graph TD
-    User[User] -->|Access via Browser| Dashboard[Dashboard (Frontend)]
-    User -->|Access Photos| Immich[Immich (Photos)]
-    User -->|Access Files| FileBrowser[File Browser]
+    User[User] -->|Access via Browser| Dashboard["Dashboard (Frontend)"]
+    User -->|Access Photos| Immich["Immich (Photos)"]
+    User -->|Access Files| FileBrowser["File Browser"]
     User -->|Manage Docs| Paperless[Paperless-ngx]
     User -->|Manage Containers| Portainer[Portainer]
 
@@ -19,17 +19,17 @@ graph TD
     end
 
     subgraph "Backend Services"
-        Dashboard -->|Fetch Stats API| Backend[Node.js Backend (Port 3001)]
-        Backend -->|Get System Info| System[System Resources (CPU/RAM)]
-        Backend -->|Get Storage Info| Storage[Disk Usage (/Volumes/KD)]
-        Backend -->|Manage Links| SmartLinks[Smart Links (JSON DB)]
+        Dashboard -->|Fetch Stats API| Backend["Node.js Backend (Port 3001)"]
+        Backend -->|Get System Info| System["System Resources (CPU/RAM)"]
+        Backend -->|Get Storage Info| Storage["Disk Usage (/Volumes/KD)"]
+        Backend -->|Manage Links| SmartLinks["Smart Links (JSON DB)"]
     end
 
     subgraph "Docker Containers"
-        Immich -->|Store Data| Postgres[Postgres DB]
+        Immich -->|Store Data| Postgres["Postgres DB"]
         Immich -->|Cache| Redis[Redis]
         Paperless -->|Store Data| Redis
-        FileBrowser -->|Read/Write| FileSys[File System]
+        FileBrowser -->|Read/Write| FileSys["File System"]
     end
     
     subgraph "Remote Access"
